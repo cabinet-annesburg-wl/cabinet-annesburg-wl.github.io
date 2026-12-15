@@ -24,7 +24,7 @@
   --rh-paper:var(--st-paper);
   --rh-cream:var(--st-ivory);
   --rh-gold:var(--st-gold);
-  --rh-banner:url("./annesburg-banner.webp?v=20261215");
+  --rh-banner:url("./annesburg-banner.webp?v=20261215b");
   color-scheme:light;
 }
 
@@ -65,8 +65,8 @@ main,.view {color:var(--st-ivory)}
 
 /* La bannière contient son texte : image entière, sans recadrage ni surimpression. */
 #dashboard .rh-hero {
-  width:100%;height:auto;min-height:0;aspect-ratio:2048 / 682;
-  background:url("./annesburg-banner.webp?v=20261215") center / 100% 100% no-repeat;
+  width:100%;height:auto;min-height:0;aspect-ratio:1493 / 640;
+  background:url("./annesburg-banner.webp?v=20261215b") center / 100% 100% no-repeat;
   border:0;border-radius:4px;overflow:hidden;
   box-shadow:0 4px 12px #10251a55;
 }
