@@ -1990,8 +1990,8 @@ textarea::placeholder{
 <script src="medicine-guide.js"></script>
 <script>
 (async function(){
-  const SUPABASE_URL = "https://gfazkjaxmiglktghflmy.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_kQIxOBYVZKiN2WXTsS5IqA_zB57hU5-";
+  const SUPABASE_URL = "https://llytdghcwkphyiaskgud.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_VXHpv65Ob12RQ3_3QrDPDA_VvvK-Jkv";
   let dataSessionRejected=false;
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     global:{
@@ -2011,7 +2011,7 @@ textarea::placeholder{
   });
   const db = sb;
 
-  const SESSION_BACKUP_KEY = "cabinet-strawberry-session-v1";
+  const SESSION_BACKUP_KEY = "cabinet-strawberry-session-v2";
 
   function rememberSession(session){
     try{
@@ -3798,13 +3798,28 @@ $('navigationSave').addEventListener('click',async()=>{
     $("bureauGifPicker").classList.remove("show");
   }
 
+  async function searchGiphy(q){
+    const key=state.settings?.giphyApiKey||"";
+    if(!key)throw new Error("Aucune clé GIPHY n’est configurée pour ce cabinet.");
+    const params=new URLSearchParams({api_key:key,limit:"24",rating:"pg-13",lang:"fr"});
+    if(q)params.set("q",q);
+    const response=await fetch("https://api.giphy.com/v1/gifs/"+(q?"search":"trending")+"?"+params.toString());
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload?.meta?.msg||("Erreur GIPHY ("+response.status+")"));
+    return {data:(payload.data||[]).map(g=>({
+      id:g.id,title:g.title||"GIF",url:g.url||null,
+      images:{
+        preview:g.images?.fixed_width_small?.url||g.images?.fixed_width?.url||g.images?.original?.url||"",
+        original:g.images?.downsized?.url||g.images?.original?.url||""
+      }
+    })).filter(g=>g.images.original)};
+  }
+
   async function loadGiphy(query=""){
     const results=$("bureauGifResults");
     results.innerHTML='<div class="bureau-gif-state">Recherche des GIFs…</div>';
     try{
-      const data=await invokeCabinetFunction("bureau-giphy",{
-        q:String(query||"").trim()
-      });
+      const data=await searchGiphy(String(query||"").trim());
 
       const items=data?.data||[];
       giphyResults=new Map(items.map(g=>[String(g.id),g]));
@@ -5026,8 +5041,8 @@ $('navigationSave').addEventListener('click',async()=>{
       if(!confirm(`Supprimer définitivement le compte de ${name} ?\n\nLa personne ne pourra plus se connecter avec ce compte. Cette action est irréversible.`))return;
       try{
         deleteBtn.disabled=true;
-        const data=await invokeCabinetFunction("admin-delete-user",{user_id:deleteBtn.dataset.id});
-        if(data?.error)throw new Error(data.error);
+        const {error:deleteError}=await db.rpc("admin_delete_user",{p_user_id:deleteBtn.dataset.id});
+        if(deleteError)throw deleteError;
         await loadUsers();
         toast("Compte supprimé définitivement.");
       }catch(err){
@@ -5157,13 +5172,8 @@ $('navigationSave').addEventListener('click',async()=>{
     if(!email||password.length<6){$("authMessage").textContent="Entre un e-mail et un mot de passe d'au moins 6 caractères.";return;}
     $("authMessage").textContent="Création du compte…";
     try{
-      const response=await fetch(`${SUPABASE_URL}/functions/v1/public-signup`,{
-        method:"POST",
-        headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
-        body:JSON.stringify({email,password,display_name:displayName})
-      });
-      const payload=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(payload?.error||"Impossible de créer le compte.");
+      const signup=await sb.auth.signUp({email,password,options:{data:{display_name:displayName}}});
+      if(signup.error)throw signup.error;
       const {data,error}=await sb.auth.signInWithPassword({email,password});
       if(error)throw error;
       rememberSession(data?.session);
