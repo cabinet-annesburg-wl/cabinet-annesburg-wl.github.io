@@ -369,6 +369,7 @@
     body.is-admin .admin-only{display:block}
     .nav .admin-only{display:none}
     body.is-admin .nav .admin-only{display:block}
+    body:not(.is-lead) .lead-only{display:none!important}
     .book-supervisor-only{display:none}
     .nav .book-supervisor-only{display:none}
     body.is-book-supervisor .book-supervisor-only,
@@ -1232,12 +1233,12 @@ textarea::placeholder{
 <button data-view="consultations"><span class="ico"><svg class="rh-reference-icon" viewBox="49 227 32 30" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-2"></use></svg></span>Carnet de consultations</button>
 <button data-view="medicineGuide"><span class="ico">✚</span>Guide de la médecine</button>
 <button data-view="westlegacy"><span class="ico"><svg class="rh-reference-icon" viewBox="49 278 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-3"></use></svg></span>Panel WestLegacy</button>
-<button data-view="inventory"><span class="ico"><svg class="rh-reference-icon" viewBox="49 328 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-4"></use></svg></span>Inventaire <span id="lowStockBadge" class="pill red" style="display:none;margin-left:6px;padding:1px 7px;font-size:11px">0</span></button>
-<button data-view="pharmacy"><span class="ico"><svg class="rh-reference-icon" viewBox="49 378 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-5"></use></svg></span>Pharmacie</button>
+<button class="lead-only" data-view="inventory"><span class="ico"><svg class="rh-reference-icon" viewBox="49 328 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-4"></use></svg></span>Inventaire <span id="lowStockBadge" class="pill red" style="display:none;margin-left:6px;padding:1px 7px;font-size:11px">0</span></button>
+<button class="lead-only" data-view="pharmacy"><span class="ico"><svg class="rh-reference-icon" viewBox="49 378 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-5"></use></svg></span>Pharmacie</button>
 <button data-view="movements"><span class="ico"><svg class="rh-reference-icon" viewBox="49 428 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-6"></use></svg></span>Entrées / sorties</button>
 <button data-view="debts"><span class="ico"><svg class="rh-reference-icon" viewBox="49 479 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-7"></use></svg></span>Ardoise des impayés</button>
-<button data-view="craft"><span class="ico"><svg class="rh-reference-icon" viewBox="49 531 32 31" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-8"></use></svg></span>Fabrication</button>
-<button data-view="suppliers"><span class="ico"><svg class="rh-reference-icon" viewBox="49 580 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-9"></use></svg></span>Fournisseurs</button>
+<button class="lead-only" data-view="craft"><span class="ico"><svg class="rh-reference-icon" viewBox="49 531 32 31" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-8"></use></svg></span>Fabrication</button>
+<button class="lead-only" data-view="suppliers"><span class="ico"><svg class="rh-reference-icon" viewBox="49 580 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-9"></use></svg></span>Fournisseurs</button>
 <button data-view="history"><span class="ico"><svg class="rh-reference-icon" viewBox="49 632 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-10"></use></svg></span>Historique</button>
 </nav>
 <button class="btn secondary admin-only" id="organizeNavigation" type="button">↕ Organiser le menu</button>
@@ -1276,7 +1277,7 @@ textarea::placeholder{
 </div>
 </header>
 <section class="view active" id="dashboard"><div aria-label="Annesburg, Roanoke Ridge, illustration du cabinet médical" class="rh-hero" role="img"><div class="rh-hero-copy"><p>Bienvenue au</p><h2>Cabinet Médical d’Annesburg</h2><p class="rh-tagline">Soins, remèdes et espoir pour les habitants de Roanoke Ridge.</p></div><blockquote>« Parce qu’une communauté en bonne santé est une communauté plus forte. »</blockquote></div>
-<div id="lowStockAlert" class="card" style="display:none;margin:14px 0;padding:14px 18px;border:2px solid #b8432f;background:rgba(110,28,18,.88);color:#f6e3c4"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong style="font-size:15px;letter-spacing:.04em">⚠ STOCK FAIBLE — <span id="lowStockAlertCount"></span></strong><button class="btn secondary" data-goto="inventory" type="button">Voir l’inventaire</button></div><div id="lowStockAlertList" style="margin-top:8px"></div></div>
+<div id="lowStockAlert" class="card" style="display:none;margin:14px 0;padding:14px 18px;border:2px solid #b8432f;background:rgba(110,28,18,.88);color:#f6e3c4"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong style="font-size:15px;letter-spacing:.04em">⚠ STOCK FAIBLE — <span id="lowStockAlertCount"></span></strong><button class="lead-only btn secondary" data-goto="inventory" type="button">Voir l’inventaire</button></div><div id="lowStockAlertList" style="margin-top:8px"></div></div>
 <div class="grid cards">
 <div class="card metric accent"><span class="rh-metric-icon"><svg class="rh-reference-icon" viewBox="369 313 62 64" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-16"></use></svg></span>
 <div class="label">Montant de la caisse</div>
@@ -1443,9 +1444,9 @@ textarea::placeholder{
 <p class="muted" style="margin-top:0">Accès direct aux opérations les plus fréquentes du cabinet.</p>
 <div class="quick-actions">
 <button class="btn" data-goto="movements">Nouvelle entrée / sortie</button>
-<button class="btn good" data-goto="craft">Fabriquer un soin</button>
-<button class="btn secondary" data-goto="inventory">Voir l'inventaire</button>
-<button class="btn ghost" data-goto="suppliers">Voir les fournisseurs</button>
+<button class="lead-only btn good" data-goto="craft">Fabriquer un soin</button>
+<button class="lead-only btn secondary" data-goto="inventory">Voir l'inventaire</button>
+<button class="lead-only btn ghost" data-goto="suppliers">Voir les fournisseurs</button>
 </div>
 </div>
 </div>
@@ -2910,6 +2911,7 @@ $('navigationSave').addEventListener('click',async()=>{
       toast("La catégorie Recettes est réservée à l’administrateur.");
       id="dashboard";
     }
+    if(["inventory", "pharmacy", "craft", "suppliers"].includes(id)&&!canManageStockThresholds())id="dashboard";
     if(id==="settings"&&!isAdmin)id="dashboard";
     if(id==="notebooksAdmin"&&!isBookSupervisor())id="dashboard";
     if(id==="users"&&!(isAdmin||isAdjoint))id="dashboard";
@@ -5265,7 +5267,7 @@ $('navigationSave').addEventListener('click',async()=>{
     document.body.classList.remove("locked");
     document.body.classList.toggle("is-admin",isAdmin);
     document.body.classList.toggle("is-adjoint",isAdjoint);
-    document.body.classList.toggle("is-book-supervisor",isBookSupervisor());
+    document.body.classList.toggle("is-book-supervisor",isBookSupervisor());document.body.classList.toggle("is-lead",canManageStockThresholds());
     $("userEmail").textContent=currentUser?.email||"";
     $("userName").textContent=currentProfile?.display_name||currentUser?.email||"Médecin";
     $("userRole").textContent=gradeLabel(currentProfile?.medical_grade)+(currentProfile?.role==="admin" && currentProfile?.medical_grade!=="medecin_adjoint"?" · Administrateur":"");
@@ -5332,7 +5334,7 @@ $('navigationSave').addEventListener('click',async()=>{
         document.body.classList.remove("locked");
         document.body.classList.toggle("is-admin",isAdmin);
         document.body.classList.toggle("is-adjoint",isAdjoint);
-        document.body.classList.toggle("is-book-supervisor",isBookSupervisor());
+        document.body.classList.toggle("is-book-supervisor",isBookSupervisor());document.body.classList.toggle("is-lead",canManageStockThresholds());
         $("userEmail").textContent=currentUser?.email||"";
         $("userName").textContent=currentProfile?.display_name||currentUser?.email||"Médecin";
         $("userRole").textContent=gradeLabel(currentProfile?.medical_grade)+(currentProfile?.role==="admin" && currentProfile?.medical_grade!=="medecin_adjoint"?" · Administrateur":"");
@@ -5364,7 +5366,7 @@ $('navigationSave').addEventListener('click',async()=>{
     currentUser=nextUser;
     currentProfile=null;isAdmin=false;isAdjoint=false;
     $("authGate").classList.toggle("hidden",!!currentUser);
-    document.body.classList.remove("is-admin","is-adjoint");
+    document.body.classList.remove("is-admin","is-adjoint","is-lead");
     if(currentUser){
       $("authGate").classList.add("hidden");
       document.body.classList.add("locked");
