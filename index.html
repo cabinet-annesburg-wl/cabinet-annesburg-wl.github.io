@@ -1232,7 +1232,7 @@ textarea::placeholder{
 <button data-view="consultations"><span class="ico"><svg class="rh-reference-icon" viewBox="49 227 32 30" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-2"></use></svg></span>Carnet de consultations</button>
 <button data-view="medicineGuide"><span class="ico">✚</span>Guide de la médecine</button>
 <button data-view="westlegacy"><span class="ico"><svg class="rh-reference-icon" viewBox="49 278 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-3"></use></svg></span>Panel WestLegacy</button>
-<button data-view="inventory"><span class="ico"><svg class="rh-reference-icon" viewBox="49 328 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-4"></use></svg></span>Inventaire</button>
+<button data-view="inventory"><span class="ico"><svg class="rh-reference-icon" viewBox="49 328 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-4"></use></svg></span>Inventaire <span id="lowStockBadge" class="pill red" style="display:none;margin-left:6px;padding:1px 7px;font-size:11px">0</span></button>
 <button data-view="pharmacy"><span class="ico"><svg class="rh-reference-icon" viewBox="49 378 32 33" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-5"></use></svg></span>Pharmacie</button>
 <button data-view="movements"><span class="ico"><svg class="rh-reference-icon" viewBox="49 428 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-6"></use></svg></span>Entrées / sorties</button>
 <button data-view="debts"><span class="ico"><svg class="rh-reference-icon" viewBox="49 479 32 32" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-7"></use></svg></span>Ardoise des impayés</button>
@@ -1276,6 +1276,7 @@ textarea::placeholder{
 </div>
 </header>
 <section class="view active" id="dashboard"><div aria-label="Annesburg, Roanoke Ridge, illustration du cabinet médical" class="rh-hero" role="img"><div class="rh-hero-copy"><p>Bienvenue au</p><h2>Cabinet Médical d’Annesburg</h2><p class="rh-tagline">Soins, remèdes et espoir pour les habitants de Roanoke Ridge.</p></div><blockquote>« Parce qu’une communauté en bonne santé est une communauté plus forte. »</blockquote></div>
+<div id="lowStockAlert" class="card" style="display:none;margin:14px 0;padding:14px 18px;border:2px solid #b8432f;background:rgba(110,28,18,.88);color:#f6e3c4"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong style="font-size:15px;letter-spacing:.04em">⚠ STOCK FAIBLE — <span id="lowStockAlertCount"></span></strong><button class="btn secondary" data-goto="inventory" type="button">Voir l’inventaire</button></div><div id="lowStockAlertList" style="margin-top:8px"></div></div>
 <div class="grid cards">
 <div class="card metric accent"><span class="rh-metric-icon"><svg class="rh-reference-icon" viewBox="369 313 62 64" aria-hidden="true" focusable="false"><use href="rhodes-icons-compact.svg#icon-16"></use></svg></span>
 <div class="label">Montant de la caisse</div>
@@ -1460,7 +1461,7 @@ textarea::placeholder{
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Ressource</th><th>Stock</th><th>Prix unitaire ($)</th><th>Valeur du stock</th><th>État</th></tr></thead>
+              <thead><tr><th>Ressource</th><th>Stock</th><th>Prix unitaire ($)</th><th>Valeur du stock</th><th title="Une alerte s’affiche quand le stock descend à ce niveau ou en dessous. Vide = pas d’alerte.">Seuil d’alerte</th><th>État</th></tr></thead>
               <tbody id="inventoryBody"></tbody>
             </table>
           </div>
@@ -1827,7 +1828,7 @@ textarea::placeholder{
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Heure</th><th>Opération</th><th>Ressource</th><th>Qté</th><th>Stock avant</th><th>Stock après</th><th>Prix / montant</th><th>Caisse</th><th title="Montant de la caisse après ce mouvement">Solde de caisse</th><th>Effectué par</th><th>Note</th></tr></thead>
+              <thead><tr><th>Date</th><th>Heure</th><th>Opération</th><th>Ressource</th><th>Qté</th><th>Stock avant</th><th>Stock après</th><th>Prix / montant</th><th>Caisse</th><th title="Montant de la caisse après ce mouvement">Solde de caisse</th><th>Effectué par</th><th>Note</th><th class="history-cancel-col">Action</th></tr></thead>
               <tbody id="historyBody"></tbody>
             </table>
           </div>
@@ -2326,6 +2327,24 @@ textarea::placeholder{
     toast(msg.includes("duplicate")?"Ce nom existe déjà.":msg);
   }
   function inventoryStockResources(){return activeResources().filter(r=>r.kind==="ingredient" || state.recipes.some(rc=>rc.productId===r.id));}
+  function isLowStock(r){return r.lowThreshold!==null && r.lowThreshold!==undefined && num(r.stock)<=num(r.lowThreshold);}
+  function lowStockResources(){
+    return inventoryStockResources().filter(isLowStock)
+      .sort((a,b)=>num(a.stock)/Math.max(1,num(a.lowThreshold))-num(b.stock)/Math.max(1,num(b.lowThreshold)));
+  }
+  function canManageStockThresholds(){
+    return currentProfile?.access_status==="approved" && (currentProfile?.site_owner===true || ["chef_de_cabinet","medecin_adjoint"].includes(currentProfile?.medical_grade));
+  }
+  function renderLowStockAlerts(){
+    const low=lowStockResources();
+    const badge=$("lowStockBadge");
+    if(badge){badge.textContent=String(low.length);badge.style.display=low.length?"":"none";}
+    const box=$("lowStockAlert");
+    if(!box)return;
+    box.style.display=low.length?"":"none";
+    $("lowStockAlertList").innerHTML=low.map(r=>`<span class="pill red" style="margin:3px 4px 3px 0;display:inline-block">${esc(resourceNameText(r.name))} : ${num(r.stock)} / seuil ${num(r.lowThreshold)}</span>`).join("");
+    $("lowStockAlertCount").textContent=low.length===1?"1 article est sous son seuil d’alerte":low.length+" articles sont sous leur seuil d’alerte";
+  }
   function stockValue(){return inventoryStockResources().reduce((a,r)=>a+num(r.stock)*num(r.unitPrice),0);}
   function pharmacyStockValue(){
     return pharmacyItems.reduce((total,item)=>
@@ -2369,7 +2388,7 @@ textarea::placeholder{
 
 // Cabinet d’Annesburg — chaque utilisateur possède son propre carnet, créé depuis le modèle de base.
 const bookSupervisorId='d5deb745-1298-4625-8c1d-6aa0f5ebc9f7';
-const isBookSupervisor=()=>isAdmin && (currentProfile?.medical_grade==='chef_de_cabinet' || currentProfile?.medical_grade==='medecin_adjoint');
+const isBookSupervisor=()=>isAdmin && (currentProfile?.site_owner===true || currentProfile?.medical_grade==='chef_de_cabinet' || currentProfile?.medical_grade==='medecin_adjoint');
 const canEditBook=()=>!!currentUser && currentProfile?.access_status==="approved";
 let bookCategories=[],bookReports=[],bookPage=-1,bookBusy=false,bookLoaded=false,bookOrderSaving=false;
 const bookOath=[
@@ -2947,7 +2966,8 @@ $('navigationSave').addEventListener('click',async()=>{
       state.settings={ownerName:c.telegram_owner_name??"Elias Rockwell",name:c.cabinet_name||defaults.settings.name,place:c.place||defaults.settings.place,telegram:c.telegram||"",giphyApiKey:c.giphy_api_key||""};
       state.cash=num(c.cash_balance);
       state.resources=(resources.data||[]).map(r=>({
-        id:r.id,name:resourceNameText(r.name),stock:num(r.stock),unitPrice:num(r.unit_price),kind:r.category==="ingredient"?"ingredient":"soin",active:r.active!==false
+        id:r.id,name:resourceNameText(r.name),stock:num(r.stock),unitPrice:num(r.unit_price),kind:r.category==="ingredient"?"ingredient":"soin",active:r.active!==false,
+        lowThreshold:(r.low_stock_threshold===null||r.low_stock_threshold===undefined)?null:num(r.low_stock_threshold)
       }));
       state.recipes=(recipes.data||[]).map(rc=>{
         const map={};
@@ -3245,7 +3265,8 @@ $('navigationSave').addEventListener('click',async()=>{
       .filter(r=>r.kind!=="soin" || state.recipes.some(rc=>rc.productId===r.id && rc.quickStock!==false))
       .sort((a,b)=>num(a.stock)-num(b.stock))
       .slice(0,6);
-    $("lowStockPanel").innerHTML=low.length?low.map(r=>`<div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(199,156,84,.12)"><div><strong style="color:#ecd69e">${esc(resourceNameText(r.name))}</strong><div class="hint">${r.kind==="soin"?"Soin fabriqué":"Ingrédient"}</div></div><span class="pill ${num(r.stock)<=5?"red":"gold"}">${num(r.stock)} en stock</span></div>`).join(""):`<div class="empty">Aucune ressource.</div>`;
+    $("lowStockPanel").innerHTML=low.length?low.map(r=>`<div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(199,156,84,.12)"><div><strong style="color:#ecd69e">${esc(resourceNameText(r.name))}</strong><div class="hint">${r.kind==="soin"?"Soin fabriqué":"Ingrédient"}</div></div><span class="pill ${(isLowStock(r)||num(r.stock)<=0)?"red":"gold"}">${num(r.stock)} en stock${r.lowThreshold!==null&&r.lowThreshold!==undefined?" · seuil "+num(r.lowThreshold):""}</span></div>`).join(""):`<div class="empty">Aucune ressource.</div>`;
+    renderLowStockAlerts();
     const recent=[...state.history].reverse().slice(0,5);
     $("recentPanel").innerHTML=recent.length?recent.map(h=>`<div style="padding:9px 0;border-bottom:1px solid rgba(199,156,84,.12)"><div style="display:flex;justify-content:space-between;gap:10px"><strong style="color:#ecd69e">${esc(typeLabel(h.type))}</strong><span class="muted">${esc(h.date)}</span></div><div class="hint">${esc(h.resourceId?res(h.resourceId)?.name||h.resourceName||"Ressource":h.note||"Caisse")}${h.qty?` · ${h.qty}`:""}</div></div>`).join(""):`<div class="empty">Aucun mouvement enregistré.</div>`;
   }
@@ -3254,7 +3275,8 @@ $('navigationSave').addEventListener('click',async()=>{
       .slice().sort((a,b)=>
       String(a.name||"").trim().localeCompare(String(b.name||"").trim(),"fr-FR",{sensitivity:"base",numeric:true})
       || String(a.id||"").localeCompare(String(b.id||"")));
-    $("inventoryBody").innerHTML=inventoryResources.map(r=>`<tr class="${num(r.stock)<=0?"stock-low":""}" data-id="${esc(r.id)}"><td class="resource-name">${esc(resourceNameText(r.name))}</td><td><input class="inv-stock" type="number" min="0" step="0.01" value="${num(r.stock)}"></td><td><div class="currency-input"><input class="inv-price" type="number" min="0" step="0.01" value="${num(r.unitPrice).toFixed(2)}"></div></td><td class="money">${money(num(r.stock)*num(r.unitPrice))}</td><td>${num(r.stock)<=0?'<span class="pill red">Épuisé</span>':num(r.stock)<=5?'<span class="pill red">Faible</span>':'<span class="pill green">Disponible</span>'}</td></tr>`).join("");
+    $("inventoryBody").innerHTML=inventoryResources.map(r=>`<tr class="${num(r.stock)<=0?"stock-low":""}" data-id="${esc(r.id)}"><td class="resource-name">${esc(resourceNameText(r.name))}</td><td><input class="inv-stock" type="number" min="0" step="0.01" value="${num(r.stock)}"></td><td><div class="currency-input"><input class="inv-price" type="number" min="0" step="0.01" value="${num(r.unitPrice).toFixed(2)}"></div></td><td class="money">${money(num(r.stock)*num(r.unitPrice))}</td><td>${canManageStockThresholds()?`<input class="inv-threshold" type="number" min="0" step="1" placeholder="—" value="${r.lowThreshold===null||r.lowThreshold===undefined?"":num(r.lowThreshold)}" style="max-width:90px">`:(r.lowThreshold===null||r.lowThreshold===undefined?"—":num(r.lowThreshold))}</td><td>${num(r.stock)<=0?'<span class="pill red">Épuisé</span>':(isLowStock(r)||(r.lowThreshold==null&&num(r.stock)<=5))?'<span class="pill red">Faible</span>':'<span class="pill green">Disponible</span>'}</td></tr>`).join("");
+    renderLowStockAlerts();
     $("inventoryCount").textContent=inventoryResources.length+" ressources";
     $("inventoryValue").textContent="Valeur : "+money(inventoryResources.reduce((sum,r)=>sum+num(r.stock)*num(r.unitPrice),0));
   }
@@ -3452,8 +3474,31 @@ $('navigationSave').addEventListener('click',async()=>{
     $("historyType").value=types.includes(current)?current:"";
     const q=$("historySearch").value.trim().toLowerCase(),t=$("historyType").value,m=$("historyMonth").value;
     const filtered=[...state.history].reverse().filter(h=>{const rn=h.resourceId?res(h.resourceId)?.name||h.resourceName||"":h.resourceName||"";const hay=(typeLabel(h.type)+" "+rn+" "+(h.actorName||"")+" "+(h.note||"")).toLowerCase();return (!q||hay.includes(q))&&(!t||h.type===t)&&(!m||String(h.date||"").startsWith(m));});
-    $("historyBody").innerHTML=filtered.length?filtered.map(h=>`<tr><td>${esc(h.date||"")}</td><td>${esc(h.time||"—")}</td><td><span class="pill ${["ACHAT","CAISSE_SORTIE"].includes(h.type)?"red":["VENTE","PHARMACIE_VENTE","CAISSE_ENTREE"].includes(h.type)?"green":"gold"}">${esc(typeLabel(h.type))}</span></td><td>${esc(h.resourceId?res(h.resourceId)?.name||h.resourceName||"—":h.resourceName||"—")}</td><td>${h.qty!=null?esc(h.qty):"—"}</td><td>${h.stockBefore==null?"—":esc(h.stockBefore)}</td><td>${h.stockAfter==null?"—":esc(h.stockAfter)}</td><td class="money">${h.unitPrice!=null?money(h.total!=null?h.total:num(h.qty)*num(h.unitPrice)):h.amount!=null?money(h.amount):"—"}</td><td class="${num(h.cashDelta)<0?"bad":num(h.cashDelta)>0?"good":"muted"}">${num(h.cashDelta)===0?"—":(num(h.cashDelta)>0?"+":"")+money(h.cashDelta)}</td><td class="money" style="white-space:nowrap" title="Solde après ce mouvement">${h.cashBalanceAfter==null?"—":money(h.cashBalanceAfter)}</td><td><strong style="color:#293428">${esc(h.actorName||"Utilisateur inconnu")}</strong></td><td>${esc(h.note||"")}</td></tr>`).join(""):`<tr><td colspan="12" class="empty">Aucun mouvement ne correspond aux filtres.</td></tr>`;
+    $("historyBody").innerHTML=filtered.length?filtered.map(h=>`<tr><td>${esc(h.date||"")}</td><td>${esc(h.time||"—")}</td><td><span class="pill ${["ACHAT","CAISSE_SORTIE"].includes(h.type)?"red":["VENTE","PHARMACIE_VENTE","CAISSE_ENTREE"].includes(h.type)?"green":"gold"}">${esc(typeLabel(h.type))}</span></td><td>${esc(h.resourceId?res(h.resourceId)?.name||h.resourceName||"—":h.resourceName||"—")}</td><td>${h.qty!=null?esc(h.qty):"—"}</td><td>${h.stockBefore==null?"—":esc(h.stockBefore)}</td><td>${h.stockAfter==null?"—":esc(h.stockAfter)}</td><td class="money">${h.unitPrice!=null?money(h.total!=null?h.total:num(h.qty)*num(h.unitPrice)):h.amount!=null?money(h.amount):"—"}</td><td class="${num(h.cashDelta)<0?"bad":num(h.cashDelta)>0?"good":"muted"}">${num(h.cashDelta)===0?"—":(num(h.cashDelta)>0?"+":"")+money(h.cashDelta)}</td><td class="money" style="white-space:nowrap" title="Solde après ce mouvement">${h.cashBalanceAfter==null?"—":money(h.cashBalanceAfter)}</td><td><strong style="color:#293428">${esc(h.actorName||"Utilisateur inconnu")}</strong></td><td>${esc(h.note||"")}</td><td class="history-cancel-col">${canCancelMovements()&&h.type!=="CONSOMMATION_FAB"?`<button class="btn danger history-cancel-btn" type="button" data-id="${esc(h.id)}" style="padding:4px 10px;font-size:11px;white-space:nowrap">Annuler</button>`:""}</td></tr>`).join(""):`<tr><td colspan="13" class="empty">Aucun mouvement ne correspond aux filtres.</td></tr>`;
+    document.querySelectorAll(".history-cancel-col").forEach(el=>el.style.display=canCancelMovements()?"":"none");
   }
+  function canCancelMovements(){
+    return currentProfile?.access_status==="approved" && (currentProfile?.site_owner===true || ["chef_de_cabinet","medecin_adjoint"].includes(currentProfile?.medical_grade));
+  }
+  document.addEventListener("click",async e=>{
+    const btn=e.target.closest(".history-cancel-btn");
+    if(!btn)return;
+    const h=state.history.find(x=>x.id===btn.dataset.id);
+    if(!h)return;
+    const what=typeLabel(h.type)+(h.resourceId?" · "+(res(h.resourceId)?.name||h.resourceName||""):"");
+    const qty=h.qty!=null&&num(h.qty)!==0?"\nQuantité : "+h.qty:"";
+    const cash=num(h.cashDelta)!==0?"\nCaisse : "+(num(h.cashDelta)>0?"+":"")+money(h.cashDelta):"";
+    const extra=h.type==="FABRICATION"?"\n\nLa consommation des ingrédients de cette fabrication sera aussi annulée.":(["ACHAT","FRAIS_LIVRAISON"].includes(h.type)&&h.note&&/Commande livrée|Frais de livraison/.test(h.note))?"\n\nL’achat et les frais de livraison de cette commande seront annulés, et la commande repassera « en cours ».":"";
+    if(!confirm(`Annuler ce mouvement du ${h.date} à ${h.time} ?\n\n${what}${qty}${cash}${extra}\n\nLe stock et la caisse seront remis comme avant, et la ligne disparaîtra de l’historique.`))return;
+    try{
+      btn.disabled=true;
+      const {data,error}=await db.rpc("cancel_movement",{p_movement_id:h.id});
+      if(error)throw error;
+      await loadRemoteState(false,true);
+      toast(data||"Mouvement annulé.");
+    }catch(err){dbError(err,"Impossible d’annuler ce mouvement.");}
+    finally{btn.disabled=false;}
+  });
   async function loadUsers(){
     if(!(isAdmin||isAdjoint))return;
 
@@ -4450,7 +4495,10 @@ $('navigationSave').addEventListener('click',async()=>{
       setSync("Enregistrement…","busy");
       const jobs=[];
       document.querySelectorAll("#inventoryBody tr").forEach(tr=>{
-        jobs.push(db.from("resources").update({stock:Math.max(0,num(tr.querySelector(".inv-stock").value)),unit_price:Math.max(0,num(tr.querySelector(".inv-price").value))}).eq("id",tr.dataset.id));
+        const row={stock:Math.max(0,num(tr.querySelector(".inv-stock").value)),unit_price:Math.max(0,num(tr.querySelector(".inv-price").value))};
+        const th=tr.querySelector(".inv-threshold");
+        if(th&&canManageStockThresholds())row.low_stock_threshold=String(th.value).trim()===""?null:Math.max(0,num(th.value));
+        jobs.push(db.from("resources").update(row).eq("id",tr.dataset.id));
       });
       const results=await Promise.all(jobs); const bad=results.find(x=>x.error); if(bad)throw bad.error;
       await loadRemoteState();toast("Inventaire enregistré en ligne.");
@@ -5272,7 +5320,7 @@ $('navigationSave').addEventListener('click',async()=>{
     dataSessionRejected=false;
     currentProfile=Array.isArray(data)?(data[0]||null):(data||null);
     if(syncMovementTypes())fillMovementResources();
-    isAdmin=(currentProfile?.role==="admin" || currentProfile?.medical_grade==="medecin_adjoint") && currentProfile?.access_status==="approved";
+    isAdmin=(currentProfile?.site_owner===true || currentProfile?.role==="admin" || currentProfile?.medical_grade==="medecin_adjoint") && currentProfile?.access_status==="approved";
     isAdjoint=currentProfile?.medical_grade==="medecin_adjoint" && currentProfile?.access_status==="approved";
     document.body.classList.toggle("is-admin",isAdmin);
     document.body.classList.toggle("is-adjoint",isAdjoint);
